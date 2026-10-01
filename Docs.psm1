@@ -665,6 +665,7 @@ function Find-DocsFile {
         [parameter(ValueFromPipelineByPropertyName)][string]$What,
         [parameter(ValueFromPipelineByPropertyName)][string]$Amount,
         [parameter(ValueFromPipelineByPropertyName)][string]$Type,
+        [parameter()][switch] $Directory,
         [parameter()][switch] $JustName,
         [parameter()][switch] $Recurse,
         [parameter()][switch] $Open
@@ -688,7 +689,7 @@ function Find-DocsFile {
 
         $files = $stores | ForEach-Object {
             $isRecurse = $Recurse -or $_.IsRecursive
-            $_.Path | Get-ChildItem -Filter $Pattern -Recurse:$isRecurse
+            $_.Path | Get-ChildItem -Filter $Pattern -Recurse:$isRecurse -Directory:$Directory
         }
         
         $ret = $files | Select-Object -Unique | Convert-Path
