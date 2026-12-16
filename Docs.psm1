@@ -762,7 +762,6 @@ function Get-DocsFile {
     }
 } # Export-ModuleMember -Function Get-DocsFile
 
-
 function Get-DocsName{
     [CmdletBinding()]
     [Alias("gdn")]
@@ -1202,3 +1201,21 @@ function Add-MyMember
     } 
 }
 #endregion Utils
+
+function Rename-DocsNameNormalize{
+    [CmdletBinding()]
+    Param(
+        [Parameter(Mandatory, ValueFromPipeline, ValueFromPipelineByPropertyName)][Alias("PSPath")] [string[]] $Path
+    )
+
+    process{
+        $items = Get-ChildItem -Path $Path -File
+        foreach ($item in $items) {
+            $name = $item.Name
+            $newName = $name -replace " ","_"
+            $newName = $newName -replace "-","_"
+            $newPath = Join-Path -Path $item.DirectoryName -ChildPath $newName
+            Rename-Item -Path $item.FullName -NewName $newPath
+        }
+    }
+} # Export-ModuleMember -Function Rename-DocsNameNormalize 
