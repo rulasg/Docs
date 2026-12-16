@@ -1512,6 +1512,12 @@ function DocsTest_ConvertToDocName{
     "121212-owner-target-32#32-Desc.txt"                        | ConvertTo-DocsDocName `
     | CheckDocName -Date "121212" -Owner "owner" -Target "target" -Amount "32#32" -Description "Desc" -Type "txt"
     
+    "121212-owner-32#32-Desc.txt"                               | ConvertTo-DocsDocName `
+    | CheckDocName -Date "121212" -Owner "owner" -Amount "32#32" -Description "Desc" -Type "txt"
+
+    "121212-owner-32-Desc.txt"                                  | ConvertTo-DocsDocName `
+    | CheckDocName -Date "121212" -Owner "owner" -Target "32" -Description "Desc" -Type "txt"
+
     "121212-owner-target-32#32-What-Desc.txt"                   | ConvertTo-DocsDocName `
     | CheckDocName -Date "121212" -Owner "owner" -Target "target" -What "what" -Amount "32#32" -Description "Desc" -Type "txt"
 

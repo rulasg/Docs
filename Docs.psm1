@@ -87,7 +87,7 @@ class DocName {
 
         # The amount's decimal separator is part of the filename format.
         $am = $this.Amount
-        if ($am -cnotmatch '^[0-9]+#[0-9]+\z') {
+        if (![DocName]::IsDecimalAmount($am)) {
             $am = [DocName]::TransformString($am)
         }
 
@@ -254,7 +254,12 @@ class DocName {
                 $doc.Description = $secondSplit[2]
             }
             2 {
-                $doc.Target = $secondSplit[0]
+                if ([DocName]::IsDecimalAmount($secondSplit[0])) {
+                    $doc.Amount = $secondSplit[0]
+                }
+                else {
+                    $doc.Target = $secondSplit[0]
+                }
                 $doc.Description = $secondSplit[1]
             }
             1 {
@@ -272,6 +277,10 @@ class DocName {
         #     return $null
         # }
     }
+    static [bool] hidden IsDecimalAmount([string] $Amount) {
+        return $Amount -match ('^[0-9]+{0}[0-9]+\z' -f [regex]::Escape([DocName]::DECIMALSEPARATOR))
+    }
+
     static [bool] hidden TestAmmount([string] $Amount, [string] $decimalSeparator = [DocName]::DECIMALSEPARATOR) {
         $ret = $Amount -match "^[1-9]\d*(\{0}\d+)?$" -f $decimalSeparator
 
