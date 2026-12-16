@@ -1,5 +1,11 @@
 # Rename Docs File
 
+Generated filenames keep ASCII letters, digits, and underscores in their text fields.
+Accents are removed, and runs of other characters between words become a single
+underscore (for example, `Café: año 2026` becomes `Cafe_ano_2026`). The filename
+format still uses `-` between fields, `.` before the extension, and `#` in
+amounts such as `63#85`.
+
 ```ps
 > dir './Ticket de pago Redsys.pdf' | gdn
 
