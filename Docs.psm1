@@ -1123,6 +1123,34 @@ function Move-DocsFileItem {
 
 } # Export-ModuleMember -Function Move-DocsFileItem
 
+function Get-DocsAmount{
+    [CmdletBinding()]
+    param(
+        [parameter(Mandatory, Position = 0, ValueFromPipeline, ValueFromPipelineByPropertyName)] $Path
+    )
+
+    begin{
+        $total = [decimal] 0
+    }
+
+    process{
+
+        $files = $Path | Get-ChildItem -File 
+        $docs =  $files | Get-DocsName 
+        $amounts = $docs | Select-Object -ExpandProperty amount
+        foreach ($amount in $amounts) {
+            $value = $amount -replace '#','.'
+            Write-Host $value -ForegroundColor Cyan
+            $total += $value
+        }
+
+    }
+    end{
+        Write-Host "===========" -ForegroundColor Cyan
+        $total
+    }
+}
+
 function GetFileCopyName([string] $Path) {
     $file = $Path | Get-Item 
     $nameBase = $file.Name
