@@ -1379,7 +1379,7 @@ function DocsTest_DocName_Name_Transformations_Defaults{
     Assert-AreEqualPath -Expected "DESCRIPTION" -Presented $result.Description
 }
 
-function DocsTest_DocName_Transformations_Description_Replacements{
+function DocsTest_DocName_Name_Description_Replacements{
         # We wil use ConverTo.DocsDocName to check the format of the name
 
         #   Replace " ", - , [ , ]
@@ -1404,7 +1404,7 @@ function DocsTest_DocName_Transformations_Description_Replacements{
         $dn = New-DocsDocName -Description "something[space]"
         $result = $dn.Name() | ConvertTo-DocsDocName 
         Assert-AreEqualPath -Expected "something[space]" -Presented $dn.Description
-        Assert-AreEqualPath -Expected "something_space_" -Presented $result.Description
+        Assert-AreEqualPath -Expected "something_space" -Presented $result.Description
 }
 
 function DocsTest_DocName_Transformations_Description_Replacements{
@@ -1431,6 +1431,26 @@ function DocsTest_DocName_Transformations_Description_Replacements{
         Assert-AreEqual -Expected "one_two" -Presented ($dn.TestTransformStr("one.two"   )) 
         Assert-AreEqual -Expected "one_two" -Presented ($dn.TestTransformStr("one..two"  )) 
         Assert-AreEqual -Expected "one_two" -Presented ($dn.TestTransformStr(".one..two.")) 
+}
+
+function DocsTest_DocName_Transformations_UnicodeAndSymbols {
+    $dn = New-DocsDocName
+
+    Assert-AreEqual -Expected "Cafe_nino" -Presented ($dn.TestTransformStr("Caf`u{00E9} + ni`u{00F1}o!"))
+    Assert-AreEqual -Expected "Cafe_2026" -Presented ($dn.TestTransformStr("Cafe`u{0301}_2026"))
+    Assert-AreEqual -Expected "A_B" -Presented ($dn.TestTransformStr("A`u{1F4C4}:?B"))
+    Assert-StringIsNullOrEmpty -Presented ($dn.TestTransformStr("!?`u{1F4C4}"))
+}
+
+function DocsTest_GetDocsName_NormalizesFilenameFields {
+    $file = New-TestingFile -Name "receipt.txt" -PassThru
+    $result = $file | Get-DocsName -Date "260912" -Owner "Jos`u{00E9}" -Target "`u{00C1}rea 1" `
+        -What "Caf`u{00E9}!" -Amount "63#85" -Description "Pago: a`u{00F1}o 2026"
+
+    Assert-AreEqual -Expected "260912-Jose-Area_1-Cafe-63#85-Pago_ano_2026.txt" -Presented $result.NewName
+
+    $result = $file | Get-DocsName -Date "260912" -Owner "!" -Description "??" -Type "*"
+    Assert-AreEqual -Expected "260912-rulasg-DESCRIPTION.pdf" -Presented $result.NewName
 }
 
 function DocsTest_ConvertToDocName{
@@ -1492,6 +1512,12 @@ function DocsTest_ConvertToDocName{
     "121212-owner-target-32#32-Desc.txt"                        | ConvertTo-DocsDocName `
     | CheckDocName -Date "121212" -Owner "owner" -Target "target" -Amount "32#32" -Description "Desc" -Type "txt"
     
+    "121212-owner-32#32-Desc.txt"                               | ConvertTo-DocsDocName `
+    | CheckDocName -Date "121212" -Owner "owner" -Amount "32#32" -Description "Desc" -Type "txt"
+
+    "121212-owner-32-Desc.txt"                                  | ConvertTo-DocsDocName `
+    | CheckDocName -Date "121212" -Owner "owner" -Target "32" -Description "Desc" -Type "txt"
+
     "121212-owner-target-32#32-What-Desc.txt"                   | ConvertTo-DocsDocName `
     | CheckDocName -Date "121212" -Owner "owner" -Target "target" -What "what" -Amount "32#32" -Description "Desc" -Type "txt"
 

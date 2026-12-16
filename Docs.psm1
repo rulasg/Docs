@@ -70,7 +70,6 @@ class DocName {
 
     # Interna Functions
 
-    [string] hidden static Section([string] $sectionName) { if ($sectionName) { return "-$sectionName" } else { return [string]::Empty } }
     [string] hidden static SectionPatternMandatory([string] $p ) { if ($p) { return "-$p" } else { return "-*" } }
     [string] hidden static SectionPatternOptional ([string] $p ) { if ($p) { return "-$p" } else { return [string]::Empty } }
     [string] hidden static SectionPattern     ([string] $p ) { if ($p) { return "$p" } else { return "*" } }
@@ -79,36 +78,26 @@ class DocName {
 
     [string] Name() {
 
-        #Mandatory fields
-        if ($this.Date) { $d = $this.Date } else { $d = Get-Date -Format 'yyMMdd' }
-        if ($this.Owner) { $o = $this.Owner } else { $o = [DocName]::DEFAULT_OWNER }
-        if ($this.Type) { $t = $this.Type } else { $t = [DocName]::DEFAULT_TYPE }
-        if ($this.Description) { $des = $this.Description } else { $des = [DocName]::DEFAULT_DESCRIPTION }
-    
-        # Transformations
-        $d = [DocName]::TransformString($d)
-        $o = [DocName]::TransformString($o)
+        $d = [DocName]::TransformString($this.Date)
+        $o = [DocName]::TransformString($this.Owner)
         $ta = [DocName]::TransformString($this.Target)
         $w = [DocName]::TransformString($this.What)
-        $am = [DocName]::TransformString($this.Amount)
-        $des = [DocName]::TransformString($des)
-        $t = [DocName]::TransformString($t)
+        $des = [DocName]::TransformString($this.Description)
+        $t = [DocName]::TransformString($this.Type)
 
-        $name2 = ($d,$o,$ta,$w,$am,$des).Where({ $_ -ne [string]::Empty }) -Join [DocName]::SPLITTER
-        $name2 =($name2,$t) -join '.'
-
-        #d
-        $o = [DocName]::Section($o)
-        $ta = [DocName]::Section($this.Target)
-        $w = [DocName]::Section($this.What)
-        $am = [DocName]::Section($this.Amount)
-        $des = [DocName]::Section($des)
-        #t
-        $name = "$d$o$ta$w$am$des.$t"
-
-        if ($name2 -ne $name) {
-            "Check the difference" | Write-Verbose
+        # The amount's decimal separator is part of the filename format.
+        $am = $this.Amount
+        if (![DocName]::IsDecimalAmount($am)) {
+            $am = [DocName]::TransformString($am)
         }
+
+        if (!$d) { $d = Get-Date -Format 'yyMMdd' }
+        if (!$o) { $o = [DocName]::DEFAULT_OWNER }
+        if (!$des) { $des = [DocName]::DEFAULT_DESCRIPTION }
+        if (!$t) { $t = [DocName]::DEFAULT_TYPE }
+
+        $baseName = ($d,$o,$ta,$w,$am,$des).Where({ $_ }) -join [DocName]::SPLITTER
+        $name = "$baseName.$t"
 
         "[DocName]::Name | {0}" -f $name | Write-Verbose
 
@@ -182,16 +171,12 @@ class DocName {
     }
 
     static [string] TransformString([string]$field) {
-        # Replaces Spacaes, / [ ] - 
-        # Split
-        $reg = "[\s-/\[\]\.]" 
-        $splitted = $field -split  $reg
-        # Remove empty
-        $splitted = $splitted | Where-Object {$_}
-        # Join field back
-        $ret = $splitted -join '_'
+        if ([string]::IsNullOrEmpty($field)) {
+            return [string]::Empty
+        }
 
-        return $ret
+        $unaccented = $field.Normalize([System.Text.NormalizationForm]::FormD) -creplace '\p{M}', ''
+        return ($unaccented -csplit '[^A-Za-z0-9_]+').Where({ $_ }) -join '_'
     }
 
     static [DocName] Convert([string]$Path) {
@@ -269,7 +254,12 @@ class DocName {
                 $doc.Description = $secondSplit[2]
             }
             2 {
-                $doc.Target = $secondSplit[0]
+                if ([DocName]::IsDecimalAmount($secondSplit[0])) {
+                    $doc.Amount = $secondSplit[0]
+                }
+                else {
+                    $doc.Target = $secondSplit[0]
+                }
                 $doc.Description = $secondSplit[1]
             }
             1 {
@@ -287,6 +277,10 @@ class DocName {
         #     return $null
         # }
     }
+    static [bool] hidden IsDecimalAmount([string] $Amount) {
+        return $Amount -match ('^[0-9]+{0}[0-9]+\z' -f [regex]::Escape([DocName]::DECIMALSEPARATOR))
+    }
+
     static [bool] hidden TestAmmount([string] $Amount, [string] $decimalSeparator = [DocName]::DECIMALSEPARATOR) {
         $ret = $Amount -match "^[1-9]\d*(\{0}\d+)?$" -f $decimalSeparator
 
